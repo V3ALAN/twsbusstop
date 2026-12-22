@@ -1,0 +1,601 @@
+<!DOCTYPE html>  
+<html lang="zh-HK">  
+<head>  
+    <meta charset="UTF-8">  
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">  
+    <title>慈雲山即時天氣、農曆與九巴資訊</title>  
+    <style>  
+        html, body {  
+            margin: 0;  
+            padding: 0;  
+            width: 100%;  
+            min-height: 100%;  
+            background-color: #000000;  
+            color: #ffffff;  
+            font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;  
+            -webkit-user-select: none;  
+        }  
+  
+        .wrapper {  
+            max-width: 960px;  
+            width: 96%;  
+            margin: 0 auto;  
+            padding: 18px 0 36px 0;  
+            text-align: center;  
+        }  
+  
+        /* 1. 頂部農曆日期（對齊新圖） */  
+        .lunar-date {  
+            font-size: 36px;  
+            font-weight: 400;  
+            color: #dddddd;  
+            margin-bottom: 6px;  
+            line-height: 1.2;  
+            letter-spacing: 1px;  
+        }  
+  
+        /* 2. 時鐘：時分大字體，秒數細字 */  
+        .time {  
+            font-size: 208px;  
+            font-weight: 700;  
+            letter-spacing: -8px;  
+            line-height: 0.95;  
+            margin: 4px 0 10px 0;  
+            color: #ffffff;  
+        }  
+  
+        .time .seconds {  
+            font-size: 62px;  
+            font-weight: 400;  
+            letter-spacing: -1px;  
+            margin-left: 8px;  
+            color: #cccccc;  
+            vertical-align: baseline;  
+        }  
+  
+        @media (min-width: 768px) {  
+            .time {  
+                font-size: 250px;  
+            }  
+            .time .seconds {  
+                font-size: 72px;  
+            }  
+        }  
+  
+        /* 3. 時鐘下方西曆日期（對齊新圖） */  
+        .gregorian-date {  
+            font-size: 40px;  
+            font-weight: 700;  
+            color: #ffffff;  
+            margin-top: 8px;  
+            margin-bottom: 18px;  
+            line-height: 1.15;  
+            letter-spacing: 1px;  
+        }  
+  
+        .divider {  
+            width: 100%;  
+            height: 1px;  
+            background-color: #2b2b2b;  
+            margin: 18px 0;  
+        }  
+  
+        /* 4. 天氣三欄：左（最低/最高 + 大溫度）、中（白底大圖示）、右（濕度） */  
+        .weather-box {  
+            width: 100%;  
+            border-collapse: collapse;  
+        }  
+  
+        .weather-box td {  
+            width: 33.33%;  
+            vertical-align: middle;  
+            text-align: center;  
+            padding: 6px 4px;  
+        }  
+  
+        .temp-range {  
+            font-size: 16px;  
+            font-weight: 600;  
+            color: #dddddd;  
+            margin-bottom: 6px;  
+            letter-spacing: 0.5px;  
+        }  
+  
+        .temp-range span {  
+            margin: 0 6px;  
+        }  
+  
+        .weather-value {  
+            font-size: 112px;  
+            font-weight: 700;  
+            line-height: 0.95;  
+            color: #ffffff;  
+            letter-spacing: -3px;  
+        }  
+  
+        .weather-unit {  
+            font-size: 46px;  
+            font-weight: 600;  
+            vertical-align: super;  
+            margin-left: 2px;  
+        }  
+  
+        .weather-label {  
+            font-size: 18px;  
+            color: #bbbbbb;  
+            margin-top: 10px;  
+            letter-spacing: 1px;  
+        }  
+  
+        /* 白底圓角框承載天氣圖像 */  
+        .wx-icon-bg {  
+            display: inline-block;  
+            background-color: #ffffff;  
+            border-radius: 36px;  
+            padding: 18px;  
+            line-height: 0;  
+        }  
+  
+        .wx-icon-main {  
+            width: 145px;  
+            height: 145px;  
+            display: block;  
+        }  
+  
+        /* 5. 九巴即時班次表格（全部齊頂 vertical-align: top） */  
+        .bus-table {  
+            width: 100%;  
+            border-collapse: collapse;  
+            text-align: left;  
+            font-size: 15px;  
+        }  
+  
+        .bus-table th, .bus-table td {  
+            padding: 14px 8px;  
+            border-bottom: 1px solid #262626;  
+            vertical-align: top;  
+        }  
+  
+        .bus-table th {  
+            font-size: 16px;  
+            color: #dddddd;  
+            font-weight: normal;  
+            background-color: #0e0e0e;  
+            padding-top: 10px;  
+            padding-bottom: 10px;  
+        }  
+  
+        .route-badge {  
+            display: inline-block;  
+            min-width: 56px;  
+            text-align: center;  
+            padding: 5px 12px;  
+            background-color: #ffffff;  
+            color: #000000;  
+            font-weight: 700;  
+            font-size: 18px;  
+            border-radius: 4px;  
+            margin-top: 2px;  
+        }  
+  
+        .station-name {  
+            font-size: 19px;  
+            font-weight: 600;  
+            color: #ffffff;  
+            line-height: 1.3;  
+        }  
+  
+        .sub-station {  
+            font-size: 13px;  
+            color: #888888;  
+            display: block;  
+            margin-top: 3px;  
+        }  
+  
+        /* 班次層次：首班放大加粗，其餘縮小，全部齊頂 */  
+        .eta-row {  
+            line-height: 1.38;  
+            white-space: nowrap;  
+        }  
+  
+        .eta-first {  
+            font-size: 26px;  
+            font-weight: 700;  
+            color: #ffffff;  
+        }  
+  
+        .eta-first .eta-min {  
+            font-size: 20px;  
+            font-weight: 400;  
+            color: #aaaaaa;  
+        }  
+  
+        .eta-next {  
+            font-size: 17px;  
+            font-weight: 600;  
+            color: #e0e0e0;  
+        }  
+  
+        .eta-next .eta-min {  
+            font-size: 14px;  
+            font-weight: 400;  
+            color: #999999;  
+        }  
+  
+        /* 2F/3C 到站前 7 分鐘紅色警示 */  
+        .eta-urgent,  
+        .eta-urgent .eta-min {  
+            color: #ff3b30 !important;  
+        }  
+  
+        .status-text {  
+            margin-top: 18px;  
+            font-size: 12px;  
+            color: #666666;  
+        }  
+    </style>  
+</head>  
+<body>  
+  
+    <div class="wrapper">  
+        <!-- 1. 農曆日期 -->  
+        <div id="lunar-date" class="lunar-date">農曆 --（--）年 --月--</div>  
+  
+        <!-- 2. 時鐘（時分加大 30%，秒數細字） -->  
+        <div id="time" class="time">00:00<span class="seconds">:00</span></div>  
+  
+        <!-- 3. 西曆日期 -->  
+        <div id="gregorian-date" class="gregorian-date">----年--月--日 星期-</div>  
+  
+        <div class="divider"></div>  
+  
+        <!-- 4. 天氣三欄：左（最低/最高 + 溫度）、中（白底大圖示）、右（濕度） -->  
+        <table class="weather-box">  
+            <tr>  
+                <td>  
+                    <div class="temp-range">  
+                        <span id="temp-min">最低 ↓--°C</span>  
+                        <span id="temp-max">最高 ↑--°C</span>  
+                    </div>  
+                    <div class="weather-value"><span id="temp">--</span><span class="weather-unit">°C</span></div>  
+                    <div class="weather-label" id="temp-station-label">慈雲山地區天氣</div>  
+                </td>  
+                <td>  
+                    <div class="wx-icon-bg">  
+                        <img id="wx-icon" class="wx-icon-main" src="https://www.hko.gov.hk/images/HKOWxIconOutline/pic50.png" alt="天氣圖示">  
+                    </div>  
+                </td>  
+                <td>  
+                    <div class="weather-value"><span id="humidity">--</span><span class="weather-unit">%</span></div>  
+                    <div class="weather-label">相對濕度</div>  
+                </td>  
+            </tr>  
+        </table>  
+  
+        <div class="divider"></div>  
+  
+        <!-- 5. 九巴即時班次（全部齊頂） -->  
+        <table class="bus-table">  
+            <thead>  
+                <tr>  
+                    <th style="width:13%;">九巴路線</th>  
+                    <th style="width:29%;">車站/方向</th>  
+                    <th style="width:29%;">愛富閣</th>  
+                    <th style="width:29%;">黃大仙轉車站</th>  
+                </tr>  
+            </thead>  
+            <tbody>  
+                <tr>  
+                    <td><span class="route-badge">2F</span></td>  
+                    <td><span class="station-name">往長沙灣</span></td>  
+                    <td id="eta-2f-start">載入中...</td>  
+                    <td id="eta-2f-wts">載入中...</td>  
+                </tr>  
+                <tr>  
+                    <td><span class="route-badge">3C</span></td>  
+                    <td><span class="station-name">往中港碼頭</span></td>  
+                    <td id="eta-3c-start">載入中...</td>  
+                    <td id="eta-3c-wts">載入中...</td>  
+                </tr>  
+                <tr>  
+                    <td><span class="route-badge">89</span></td>  
+                    <td>  
+                        <span class="station-name">往沙田市中心總站</span>  
+                        <span class="sub-station">(摩士公園泳池站)</span>  
+                    </td>  
+                    <td colspan="2" id="eta-89-morse">載入中...</td>  
+                </tr>  
+            </tbody>  
+        </table>  
+  
+        <div id="update-status" class="status-text">數據載入中...</div>  
+    </div>  
+  
+    <script>  
+        // --- 完整 1900-2049 農曆資料表 ---  
+        var LunarCalc = {  
+            info: [  
+                0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,  
+                0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,  
+                0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,  
+                0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,  
+                0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,  
+                0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,  
+                0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,  
+                0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,  
+                0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,  
+                0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x05ac0,0x0ab60,0x096d5,0x092e0,  
+                0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,  
+                0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,  
+                0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,  
+                0x05aa0,0x076a3,0x096d0,0x04bd7,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,  
+                0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0  
+            ],  
+            gan: ["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"],  
+            zhi: ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"],  
+            animals: ["鼠","牛","虎","兔","龍","蛇","馬","羊","猴","雞","狗","豬"],  
+            nStr1: ["日","一","二","三","四","五","六","七","八","九","十"],  
+            nStr2: ["初","十","廿","卅"],  
+            mNames: ["","正","二","三","四","五","六","七","八","九","十","十一","十二"],  
+            lYearDays: function(y) {  
+                var i, sum = 348;  
+                for (i = 0x8000; i > 0x8; i >>= 1) { sum += (this.info[y - 1900] & i) ? 1 : 0; }  
+                return sum + this.leapDays(y);  
+            },  
+            leapDays: function(y) {  
+                if (this.leapMonth(y)) { return (this.info[y - 1900] & 0x10000) ? 30 : 29; }  
+                return 0;  
+            },  
+            leapMonth: function(y) { return this.info[y - 1900] & 0xf; },  
+            monthDays: function(y, m) { return (this.info[y - 1900] & (0x10000 >> m)) ? 30 : 29; },  
+            convert: function(objDate) {  
+                var i, leap = 0, temp = 0;  
+                var baseUTC = Date.UTC(1900, 0, 31);  
+                var targetUTC = Date.UTC(objDate.getFullYear(), objDate.getMonth(), objDate.getDate());  
+                var offset = Math.floor((targetUTC - baseUTC) / 86400000);  
+                var y, m, d;  
+                for (i = 1900; i < 2050 && offset > 0; i++) { temp = this.lYearDays(i); offset -= temp; }  
+                if (offset < 0) { offset += temp; i--; }  
+                y = i; leap = this.leapMonth(i); var isLeap = false;  
+                for (i = 1; i < 13 && offset >= 0; i++) {  
+                    if (leap > 0 && i == (leap + 1) && !isLeap) { --i; isLeap = true; temp = this.leapDays(y); }  
+                    else { temp = this.monthDays(y, i); }  
+                    if (isLeap && i == (leap + 1)) isLeap = false;  
+                    offset -= temp;  
+                }  
+                if (offset == 0 && leap > 0 && i == leap + 1) { if (isLeap) { isLeap = false; } else { isLeap = true; --i; } }  
+                if (offset < 0) { offset += temp; --i; }  
+                m = i; d = offset + 1;  
+                var ganZhi = this.gan[(y - 4) % 10] + this.zhi[(y - 4) % 12];  
+                var animal = this.animals[(y - 4) % 12];  
+                var mStr = (isLeap ? "閏" : "") + this.mNames[m] + "月";  
+                var dStr = (d == 10) ? "初十" : (d == 20) ? "二十" : (d == 30) ? "三十" : (this.nStr2[Math.floor(d / 10)] + this.nStr1[d % 10]);  
+                return "農曆 " + ganZhi + "（" + animal + "）年 " + mStr + dStr;  
+            }  
+        };  
+  
+        // --- 通用 ES5 AJAX 請求函數 ---  
+        function httpGet(url, callback) {  
+            var xhr = new XMLHttpRequest();  
+            xhr.open("GET", url, true);  
+            xhr.onreadystatechange = function() {  
+                if (xhr.readyState === 4) {  
+                    if (xhr.status === 200) {  
+                        try {  
+                            callback(null, JSON.parse(xhr.responseText));  
+                        } catch (e) {  
+                            callback(e, null);  
+                        }  
+                    } else {  
+                        callback(new Error("HTTP " + xhr.status), null);  
+                    }  
+                }  
+            };  
+            xhr.send();  
+        }  
+  
+        function formatTime(dateObj) {  
+            var h = String(dateObj.getHours());  
+            var m = String(dateObj.getMinutes());  
+            if (h.length < 2) h = "0" + h;  
+            if (m.length < 2) m = "0" + m;  
+            return h + ":" + m;  
+        }  
+  
+        // --- 時鐘更新 ---  
+        function updateClock() {  
+            var now = new Date();  
+            var utc = now.getTime() + (now.getTimezoneOffset() * 60000);  
+            var hkTime = new Date(utc + (3600000 * 8));  
+  
+            var s = String(hkTime.getSeconds());  
+            if (s.length < 2) s = "0" + s;  
+            document.getElementById("time").innerHTML = formatTime(hkTime) + '<span class="seconds">:' + s + '</span>';  
+  
+            var weekDays = ["日", "一", "二", "三", "四", "五", "六"];  
+            document.getElementById("gregorian-date").innerHTML =  
+                hkTime.getFullYear() + "年" + (hkTime.getMonth() + 1) + "月" + hkTime.getDate() + "日 星期" + weekDays[hkTime.getDay()];  
+            document.getElementById("lunar-date").innerHTML = LunarCalc.convert(hkTime);  
+        }  
+  
+        // --- 天文台即時天氣（優先讀取黃大仙測站） + 最低/最高預報溫度 ---  
+        function fetchWeather() {  
+            httpGet("https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=tc", function(err, data) {  
+                if (!err && data) {  
+                    if (data.temperature && data.temperature.data && data.temperature.data.length > 0) {  
+                        var tList = data.temperature.data;  
+                        var selected = tList[0];  
+                        for (var i = 0; i < tList.length; i++) {  
+                            if (tList[i].place === "黃大仙") {  
+                                selected = tList[i];  
+                                break;  
+                            }  
+                        }  
+                        document.getElementById("temp").innerHTML = selected.value;  
+                    }  
+                    if (data.humidity && data.humidity.data && data.humidity.data.length > 0) {  
+                        document.getElementById("humidity").innerHTML = data.humidity.data[0].value;  
+                    }  
+                    if (data.icon && data.icon.length > 0) {  
+                        document.getElementById("wx-icon").src = "https://www.hko.gov.hk/images/HKOWxIconOutline/pic" + data.icon[0] + ".png";  
+                    }  
+                    document.getElementById("update-status").innerHTML = "天氣已於 " + formatTime(new Date()) + " 更新（天氣每10分鐘／巴士每1分鐘自動更新）";  
+                }  
+            });  
+  
+            // 讀取當日預報最低 / 最高溫度  
+            httpGet("https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=fnd&lang=tc", function(err, fData) {  
+                if (!err && fData && fData.weatherForecast && fData.weatherForecast.length > 0) {  
+                    var todayFc = fData.weatherForecast[0];  
+                    if (todayFc.forecastMintemp) {  
+                        document.getElementById("temp-min").innerHTML = "最低 ↓" + todayFc.forecastMintemp.value + "°C";  
+                    }  
+                    if (todayFc.forecastMaxtemp) {  
+                        document.getElementById("temp-max").innerHTML = "最高 ↑" + todayFc.forecastMaxtemp.value + "°C";  
+                    }  
+                }  
+            });  
+        }  
+  
+        // --- 渲染九巴班次 ETA（排序、去重、首班放大、7分鐘紅字） ---  
+        function renderBusEtas(elementId, etaList, minMinutesFilter, enableUrgentRed) {  
+            var el = document.getElementById(elementId);  
+            if (!el) return;  
+            if (!etaList || etaList.length === 0) {  
+                el.innerHTML = '<span style="color:#888;">暫無班次資料</span>';  
+                return;  
+            }  
+  
+            var nowMs = new Date().getTime();  
+            var filtered = [];  
+            var seen = {};  
+  
+            for (var i = 0; i < etaList.length; i++) {  
+                var entry = etaList[i];  
+                if (!entry.eta) continue;  
+  
+                var etaDate = new Date(entry.eta);  
+                var timeStr = formatTime(etaDate);  
+                var diffMin = Math.round((etaDate.getTime() - nowMs) / 60000);  
+  
+                if (diffMin < 0) continue;  
+                if (minMinutesFilter > 0 && diffMin < minMinutesFilter) continue;  
+                if (seen[timeStr]) continue;  
+                seen[timeStr] = true;  
+  
+                filtered.push({  
+                    timeStr: timeStr,  
+                    diffMin: diffMin,  
+                    ts: etaDate.getTime()  
+                });  
+            }  
+  
+            filtered.sort(function(a, b) { return a.ts - b.ts; });  
+  
+            var html = "";  
+            var limit = Math.min(3, filtered.length);  
+            for (var j = 0; j < limit; j++) {  
+                var item = filtered[j];  
+                var rowClass = (j === 0) ? "eta-first" : "eta-next";  
+                var urgentClass = (enableUrgentRed && item.diffMin >= 0 && item.diffMin <= 7) ? " eta-urgent" : "";  
+                var minText = item.diffMin === 0 ? "即將到達" : item.diffMin + "分鐘";  
+  
+                html += '<div class="eta-row ' + rowClass + urgentClass + '">' +  
+                        item.timeStr + ' <span class="eta-min">(' + minText + ')</span></div>';  
+            }  
+  
+            if (limit === 0) {  
+                el.innerHTML = minMinutesFilter > 0  
+                    ? '<span style="color:#888;">暫無 ' + minMinutesFilter + ' 分鐘後的班次</span>'  
+                    : '<span style="color:#888;">尾班車已過或暫無資料</span>';  
+            } else {  
+                el.innerHTML = html;  
+            }  
+        }  
+  
+        // --- 通用：搜尋站點並快取 stop_id ---  
+        var stopCache = {};  
+  
+        function findStopIdAndFetchEta(route, direction, keyword, elementId, minMinutesFilter, enableUrgentRed) {  
+            var cacheKey = route + "_" + direction + "_" + keyword;  
+            function loadEta(stopId) {  
+                var dirCode = (direction === "outbound") ? "O" : "I";  
+                httpGet("https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/" + stopId, function(err, res) {  
+                    if (err || !res || !res.data) {  
+                        document.getElementById(elementId).innerHTML = '<span style="color:#888;">無法連接九巴數據</span>';  
+                        return;  
+                    }  
+                    var list = [];  
+                    for (var i = 0; i < res.data.length; i++) {  
+                        if (res.data[i].route === route && res.data[i].dir === dirCode) {  
+                            list.push(res.data[i]);  
+                        }  
+                    }  
+                    if (list.length === 0) {  
+                        for (var j = 0; j < res.data.length; j++) {  
+                            if (res.data[j].route === route) {  
+                                list.push(res.data[j]);  
+                            }  
+                        }  
+                    }  
+                    renderBusEtas(elementId, list, minMinutesFilter || 0, enableUrgentRed || false);  
+                });  
+            }  
+  
+            if (stopCache[cacheKey]) {  
+                loadEta(stopCache[cacheKey]);  
+                return;  
+            }  
+  
+            httpGet("https://data.etabus.gov.hk/v1/transport/kmb/route-stop/" + route + "/" + direction + "/1", function(err, res) {  
+                if (err || !res || !res.data) {  
+                    document.getElementById(elementId).innerHTML = '<span style="color:#888;">無法載入站表</span>';  
+                    return;  
+                }  
+                var stops = res.data;  
+                var idx = 0;  
+                function checkNext() {  
+                    if (idx >= stops.length) {  
+                        document.getElementById(elementId).innerHTML = '<span style="color:#888;">未找到「' + keyword + '」</span>';  
+                        return;  
+                    }  
+                    var stopId = stops[idx].stop;  
+                    idx++;  
+                    httpGet("https://data.etabus.gov.hk/v1/transport/kmb/stop/" + stopId, function(e2, sRes) {  
+                        if (!e2 && sRes && sRes.data && sRes.data.name_tc && sRes.data.name_tc.indexOf(keyword) !== -1) {  
+                            stopCache[cacheKey] = stopId;  
+                            loadEta(stopId);  
+                        } else {  
+                            checkNext();  
+                        }  
+                    });  
+                }  
+                checkNext();  
+            });  
+        }  
+  
+        function refreshAllBus() {  
+            // 2F：愛富閣即時3班（7分鐘紅字） + 黃大仙轉車站12分鐘後3班  
+            findStopIdAndFetchEta("2F", "outbound", "愛富閣", "eta-2f-start", 0, true);  
+            findStopIdAndFetchEta("2F", "outbound", "黃大仙轉車站", "eta-2f-wts", 12, true);  
+  
+            // 3C：愛富閣即時3班（7分鐘紅字） + 黃大仙轉車站12分鐘後3班  
+            findStopIdAndFetchEta("3C", "outbound", "愛富閣", "eta-3c-start", 0, true);  
+            findStopIdAndFetchEta("3C", "outbound", "黃大仙轉車站", "eta-3c-wts", 12, true);  
+  
+            // 89：只顯示即時10分鐘後往沙田市中心總站（摩士公園泳池站）3班  
+            findStopIdAndFetchEta("89", "inbound", "摩士公園泳池", "eta-89-morse", 10, false);  
+        }  
+  
+        // --- 初始化與定時更新 ---  
+        updateClock();  
+        setInterval(updateClock, 1000);  
+  
+        fetchWeather();  
+        setInterval(fetchWeather, 600000); // 每 10 分鐘更新即時天氣與最低/最高溫度  
+  
+        refreshAllBus();  
+        setInterval(refreshAllBus, 60000); // 每 1 分鐘更新九巴班次  
+    </script>  
+</body>  
+</html>  
