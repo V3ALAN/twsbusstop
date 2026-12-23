@@ -20,7 +20,7 @@
             max-width: 960px;  
             width: 96%;  
             margin: 0 auto;  
-            padding: 18px 0 36px 0;  
+            padding: 16px 0 32px 0;  
             text-align: center;  
         }  
   
@@ -64,7 +64,7 @@
             font-weight: 700;  
             color: #ffffff;  
             margin-top: 8px;  
-            margin-bottom: 18px;  
+            margin-bottom: 14px;  
             line-height: 1.15;  
             letter-spacing: 1px;  
         }  
@@ -73,10 +73,10 @@
             width: 100%;  
             height: 1px;  
             background-color: #2b2b2b;  
-            margin: 18px 0;  
+            margin: 14px 0;  
         }  
   
-        /* 4. 天氣三欄 */  
+        /* 4. 天氣三欄（整體縮小三分之一） */  
         .weather-box {  
             width: 100%;  
             border-collapse: collapse;  
@@ -86,52 +86,52 @@
             width: 33.33%;  
             vertical-align: middle;  
             text-align: center;  
-            padding: 6px 4px;  
+            padding: 4px 4px;  
         }  
   
         .temp-range {  
-            font-size: 16px;  
+            font-size: 11px;  
             font-weight: 600;  
             color: #dddddd;  
-            margin-bottom: 6px;  
+            margin-bottom: 4px;  
             letter-spacing: 0.5px;  
         }  
   
-        .temp-range span { margin: 0 6px; }  
+        .temp-range span { margin: 0 4px; }  
   
         .weather-value {  
-            font-size: 112px;  
+            font-size: 75px;  
             font-weight: 700;  
             line-height: 0.95;  
             color: #ffffff;  
-            letter-spacing: -3px;  
+            letter-spacing: -2px;  
         }  
   
         .weather-unit {  
-            font-size: 46px;  
+            font-size: 31px;  
             font-weight: 600;  
             vertical-align: super;  
             margin-left: 2px;  
         }  
   
         .weather-label {  
-            font-size: 18px;  
+            font-size: 12px;  
             color: #bbbbbb;  
-            margin-top: 10px;  
-            letter-spacing: 1px;  
+            margin-top: 6px;  
+            letter-spacing: 0.5px;  
         }  
   
         .wx-icon-bg {  
             display: inline-block;  
             background-color: #ffffff;  
-            border-radius: 36px;  
-            padding: 18px;  
+            border-radius: 24px;  
+            padding: 12px;  
             line-height: 0;  
         }  
   
         .wx-icon-main {  
-            width: 145px;  
-            height: 145px;  
+            width: 96px;  
+            height: 96px;  
             display: block;  
         }  
   
@@ -324,7 +324,7 @@
         </table>  
   
         <div class="station-note">  
-            站點資料來源：2F 及 3C「慈雲山站」取自九巴 <strong>慈雲山（北）總站</strong>；5C「慈雲山」取自九巴 <strong>慈雲山（中）巴士總站</strong>。提示顏色：6–7 分鐘為黃字，5 分鐘內為紅字。  
+            站點資料來源：2F 及 3C「慈雲山站」取自九巴 <strong>慈雲山（北）總站</strong>，其右欄為該 3 班車預計到達黃大仙轉車站時間；5C「慈雲山」取自九巴 <strong>慈雲山（中）巴士總站</strong>。提示顏色：6–7 分鐘為黃字，5 分鐘內為紅字。  
         </div>  
   
         <div id="update-status" class="status-text">數據載入中...</div>  
@@ -465,15 +465,9 @@
             });  
         }  
   
-        // --- 渲染九巴班次 ETA（7分鐘黃色，5分鐘紅色） ---  
-        function renderBusEtas(elementId, etaList, minMinutesFilter) {  
-            var el = document.getElementById(elementId);  
-            if (!el) return;  
-            if (!etaList || etaList.length === 0) {  
-                el.innerHTML = '<span style="color:#888;">暫無資料</span>';  
-                return;  
-            }  
-  
+        // --- 整理並排序班次列表 ---  
+        function prepareEtaItems(etaList, minMinutesFilter) {  
+            if (!etaList || etaList.length === 0) return [];  
             var nowMs = new Date().getTime();  
             var filtered = [];  
             var seen = {};  
@@ -495,14 +489,31 @@
             }  
   
             filtered.sort(function(a, b) { return a.ts - b.ts; });  
+            return filtered;  
+        }  
+  
+        // --- 渲染單欄班次 HTML（7分鐘黃色，5分鐘紅色） ---  
+        function renderEtaItems(elementId, items, minMinutesFilter, emptyText) {  
+            var el = document.getElementById(elementId);  
+            if (!el) return;  
+  
+            if (!items || items.length === 0) {  
+                if (emptyText) {  
+                    el.innerHTML = '<span style="color:#888;">' + emptyText + '</span>';  
+                } else {  
+                    el.innerHTML = minMinutesFilter > 0  
+                        ? '<span style="color:#888;">暫無 ' + minMinutesFilter + ' 分鐘後班次</span>'  
+                        : '<span style="color:#888;">尾班車已過或暫無資料</span>';  
+                }  
+                return;  
+            }  
   
             var html = "";  
-            var limit = Math.min(3, filtered.length);  
+            var limit = Math.min(3, items.length);  
             for (var j = 0; j < limit; j++) {  
-                var item = filtered[j];  
+                var item = items[j];  
                 var rowClass = (j === 0) ? "eta-first" : "eta-next";  
   
-                // 5分鐘或以下轉紅色，6-7分鐘轉黃色  
                 var colorClass = "";  
                 if (item.diffMin >= 0 && item.diffMin <= 5) {  
                     colorClass = " eta-urgent";  
@@ -516,13 +527,7 @@
                         item.timeStr + ' <span class="eta-min">(' + minText + ')</span></div>';  
             }  
   
-            if (limit === 0) {  
-                el.innerHTML = minMinutesFilter > 0  
-                    ? '<span style="color:#888;">暫無 ' + minMinutesFilter + ' 分鐘後班次</span>'  
-                    : '<span style="color:#888;">尾班車已過或暫無資料</span>';  
-            } else {  
-                el.innerHTML = html;  
-            }  
+            el.innerHTML = html;  
         }  
   
         // --- 站名正規化（兼容全形與半形括號） ---  
@@ -535,17 +540,15 @@
   
         var stopCache = {};  
   
-        function findStopIdAndFetchEta(route, direction, keyword, elementId, minMinutesFilter) {  
+        function getStopEtaList(route, direction, keyword, callback) {  
             var normKeyword = normalizeStopName(keyword);  
             var cacheKey = route + "_" + direction + "_" + normKeyword;  
   
             function loadEta(stopId) {  
                 var dirCode = (direction === "outbound") ? "O" : "I";  
                 httpGet("https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/" + stopId, function(err, res) {  
-                    var targetEl = document.getElementById(elementId);  
-                    if (!targetEl) return;  
                     if (err || !res || !res.data) {  
-                        targetEl.innerHTML = '<span style="color:#888;">錯誤</span>';  
+                        callback(new Error("ETA error"), null);  
                         return;  
                     }  
                     var list = [];  
@@ -559,7 +562,7 @@
                             if (res.data[j].route === route) { list.push(res.data[j]); }  
                         }  
                     }  
-                    renderBusEtas(elementId, list, minMinutesFilter || 0);  
+                    callback(null, list);  
                 });  
             }  
   
@@ -569,17 +572,15 @@
             }  
   
             httpGet("https://data.etabus.gov.hk/v1/transport/kmb/route-stop/" + route + "/" + direction + "/1", function(err, res) {  
-                var targetEl = document.getElementById(elementId);  
-                if (!targetEl) return;  
                 if (err || !res || !res.data) {  
-                    targetEl.innerHTML = '<span style="color:#888;">無效路線</span>';  
+                    callback(new Error("No route"), null);  
                     return;  
                 }  
                 var stops = res.data;  
                 var idx = 0;  
                 function checkNext() {  
                     if (idx >= stops.length) {  
-                        targetEl.innerHTML = '<span style="color:#888;">未找到</span>';  
+                        callback(new Error("Not found"), null);  
                         return;  
                     }  
                     var stopId = stops[idx].stop;  
@@ -600,14 +601,72 @@
             });  
         }  
   
-        function refreshAllBus() {  
-            // 2F：慈雲山（北）總站即時3班 + 黃大仙轉車站12分鐘後3班  
-            findStopIdAndFetchEta("2F", "outbound", "慈雲山(北)", "eta-2f-start", 0);  
-            findStopIdAndFetchEta("2F", "outbound", "黃大仙轉車站", "eta-2f-wts", 12);  
+        function findStopIdAndFetchEta(route, direction, keyword, elementId, minMinutesFilter) {  
+            getStopEtaList(route, direction, keyword, function(err, list) {  
+                if (err) {  
+                    var el = document.getElementById(elementId);  
+                    if (el) el.innerHTML = '<span style="color:#888;">暫無資料</span>';  
+                    return;  
+                }  
+                var items = prepareEtaItems(list, minMinutesFilter || 0);  
+                renderEtaItems(elementId, items, minMinutesFilter || 0);  
+            });  
+        }  
   
-            // 3C：慈雲山（北）總站即時3班 + 黃大仙轉車站12分鐘後3班  
-            findStopIdAndFetchEta("3C", "outbound", "慈雲山(北)", "eta-3c-start", 0);  
-            findStopIdAndFetchEta("3C", "outbound", "黃大仙轉車站", "eta-3c-wts", 12);  
+        // --- 2F & 3C：顯示慈雲山開出 3 班車，以及該 3 班車預計到達黃大仙轉車站的時間 ---  
+        function fetchPairedRoute(route, startKeyword, wtsKeyword, startElId, wtsElId, defaultTravelMin) {  
+            getStopEtaList(route, "outbound", startKeyword, function(errStart, startList) {  
+                if (errStart) {  
+                    document.getElementById(startElId).innerHTML = '<span style="color:#888;">暫無資料</span>';  
+                    document.getElementById(wtsElId).innerHTML = '<span style="color:#888;">暫無資料</span>';  
+                    return;  
+                }  
+  
+                var startItems = prepareEtaItems(startList, 0).slice(0, 3);  
+                renderEtaItems(startElId, startItems, 0);  
+  
+                if (startItems.length === 0) {  
+                    renderEtaItems(wtsElId, [], 0, "暫無預計到達資料");  
+                    return;  
+                }  
+  
+                // 參考黃大仙轉車站實時班次動態估算車程（慈雲山至黃大仙轉車站一般約 8–18 分鐘）  
+                getStopEtaList(route, "outbound", wtsKeyword, function(errWts, wtsList) {  
+                    var estTravelMin = defaultTravelMin;  
+                    if (!errWts && wtsList && wtsList.length > 0) {  
+                        var wtsItems = prepareEtaItems(wtsList, 0);  
+                        var nowMs = new Date().getTime();  
+                        for (var i = 0; i < wtsItems.length; i++) {  
+                            var diffFromStart = Math.round((wtsItems[i].ts - startItems[0].ts) / 60000);  
+                            if (diffFromStart >= 8 && diffFromStart <= 20) {  
+                                estTravelMin = diffFromStart;  
+                                break;  
+                            }  
+                        }  
+                    }  
+  
+                    var nowNowMs = new Date().getTime();  
+                    var estItems = [];  
+                    for (var k = 0; k < startItems.length; k++) {  
+                        var arrivalTs = startItems[k].ts + (estTravelMin * 60000);  
+                        var arrivalDate = new Date(arrivalTs);  
+                        estItems.push({  
+                            timeStr: formatTime(arrivalDate),  
+                            diffMin: Math.round((arrivalTs - nowNowMs) / 60000),  
+                            ts: arrivalTs  
+                        });  
+                    }  
+                    renderEtaItems(wtsElId, estItems, 0);  
+                });  
+            });  
+        }  
+  
+        function refreshAllBus() {  
+            // 2F：慈雲山（北）總站開出 3 班 + 預計到達黃大仙轉車站時間  
+            fetchPairedRoute("2F", "慈雲山(北)", "黃大仙轉車站", "eta-2f-start", "eta-2f-wts", 12);  
+  
+            // 3C：慈雲山（北）總站開出 3 班 + 預計到達黃大仙轉車站時間  
+            fetchPairedRoute("3C", "慈雲山(北)", "黃大仙轉車站", "eta-3c-start", "eta-3c-wts", 12);  
   
             // 5C：慈雲山（中）巴士總站即時3班 + 黃大仙轉車站12分鐘後3班  
             findStopIdAndFetchEta("5C", "outbound", "慈雲山(中)", "eta-5c-start", 0);  
