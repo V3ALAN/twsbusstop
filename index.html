@@ -24,7 +24,7 @@
             text-align: center;  
         }  
   
-        /* 1. 農曆日期 */  
+        /* 1. 農曆日期：單行置中 */  
         .lunar-date {  
             font-size: 36px;  
             font-weight: 400;  
@@ -32,33 +32,62 @@
             margin-bottom: 6px;  
             line-height: 1.2;  
             letter-spacing: 1px;  
+            white-space: nowrap;  
         }  
   
-        /* 2. 時鐘：時分大字體，秒數細字 */  
-        .time {  
-            font-size: 208px;  
-            font-weight: 700;  
-            letter-spacing: -8px;  
-            line-height: 0.95;  
+        /* 2. 時鐘：三欄固定比例，確保 HH:MM 置中且秒數跳動不移位 */  
+        .clock-table {  
+            width: 100%;  
+            border-collapse: collapse;  
+            table-layout: fixed;  
             margin: 4px 0 10px 0;  
-            color: #ffffff;  
         }  
   
-        .time .seconds {  
-            font-size: 62px;  
-            font-weight: 400;  
-            letter-spacing: -1px;  
-            margin-left: 8px;  
-            color: #cccccc;  
+        .clock-table td {  
+            padding: 0;  
             vertical-align: baseline;  
         }  
   
-        @media (min-width: 768px) {  
-            .time { font-size: 250px; }  
-            .time .seconds { font-size: 72px; }  
+        .clock-side-left {  
+            width: 18%;  
         }  
   
-        /* 3. 西曆日期 */  
+        .clock-center {  
+            width: 64%;  
+            text-align: center;  
+            font-size: 166px;  
+            font-weight: 700;  
+            letter-spacing: -6px;  
+            line-height: 0.95;  
+            color: #ffffff;  
+            white-space: nowrap;  
+        }  
+  
+        .clock-side-right {  
+            width: 18%;  
+            text-align: left;  
+            padding-left: 8px;  
+            white-space: nowrap;  
+        }  
+  
+        .seconds {  
+            font-size: 54px;  
+            font-weight: 400;  
+            letter-spacing: -1px;  
+            color: #cccccc;  
+        }  
+  
+        @media (min-width: 768px) {  
+            .clock-center {  
+                font-size: 200px;  
+                letter-spacing: -7px;  
+            }  
+            .seconds {  
+                font-size: 66px;  
+            }  
+        }  
+  
+        /* 3. 西曆日期：單行置中 */  
         .gregorian-date {  
             font-size: 40px;  
             font-weight: 700;  
@@ -67,6 +96,70 @@
             margin-bottom: 14px;  
             line-height: 1.15;  
             letter-spacing: 1px;  
+            white-space: nowrap;  
+        }  
+  
+        /* iPhone 16 直向比例適配（約 390px-430px 闊度） */  
+        @media (max-width: 440px) {  
+            .wrapper {  
+                width: 98%;  
+                padding: 12px 0 24px 0;  
+            }  
+            .lunar-date {  
+                font-size: 17px;  
+                letter-spacing: 0;  
+            }  
+            .gregorian-date {  
+                font-size: 21px;  
+                letter-spacing: 0;  
+            }  
+            .clock-side-left,  
+            .clock-side-right {  
+                width: 16%;  
+            }  
+            .clock-center {  
+                width: 68%;  
+                font-size: 74px;  
+                letter-spacing: -2px;  
+            }  
+            .seconds {  
+                font-size: 22px;  
+            }  
+            .weather-value {  
+                font-size: 48px !important;  
+            }  
+            .weather-unit {  
+                font-size: 20px !important;  
+            }  
+            .wx-icon-main {  
+                width: 64px !important;  
+                height: 64px !important;  
+            }  
+            .bus-table th,  
+            .bus-table td {  
+                padding: 10px 4px !important;  
+                font-size: 12px !important;  
+            }  
+            .route-badge {  
+                min-width: 38px !important;  
+                padding: 3px 6px !important;  
+                font-size: 13px !important;  
+            }  
+            .station-name {  
+                font-size: 13px !important;  
+            }  
+            .eta-first {  
+                font-size: 16px !important;  
+            }  
+            .eta-first .eta-min {  
+                font-size: 12px !important;  
+            }  
+            .eta-next {  
+                font-size: 12px !important;  
+            }  
+            .eta-next .eta-min {  
+                font-size: 11px !important;  
+            }  
         }  
   
         .divider {  
@@ -76,7 +169,7 @@
             margin: 14px 0;  
         }  
   
-        /* 4. 天氣三欄（整體縮小三分之一） */  
+        /* 4. 天氣三欄（縮小三分之一） */  
         .weather-box {  
             width: 100%;  
             border-collapse: collapse;  
@@ -214,7 +307,6 @@
             color: #999999;  
         }  
   
-        /* 7分鐘內變黃色、5分鐘內變紅色 */  
         .eta-warn,  
         .eta-warn .eta-min {  
             color: #ffcc00 !important;  
@@ -245,7 +337,15 @@
   
     <div class="wrapper">  
         <div id="lunar-date" class="lunar-date">農曆 --（--）年 --月--</div>  
-        <div id="time" class="time">00:00<span class="seconds">:00</span></div>  
+  
+        <table class="clock-table">  
+            <tr>  
+                <td class="clock-side-left"></td>  
+                <td id="time" class="clock-center">00:00</td>  
+                <td class="clock-side-right"><span id="seconds" class="seconds">:00</span></td>  
+            </tr>  
+        </table>  
+  
         <div id="gregorian-date" class="gregorian-date">----年--月--日 星期-</div>  
   
         <div class="divider"></div>  
@@ -423,7 +523,8 @@
   
             var s = String(hkTime.getSeconds());  
             if (s.length < 2) s = "0" + s;  
-            document.getElementById("time").innerHTML = formatTime(hkTime) + '<span class="seconds">:' + s + '</span>';  
+            document.getElementById("time").innerHTML = formatTime(hkTime);  
+            document.getElementById("seconds").innerHTML = ":" + s;  
   
             var weekDays = ["日", "一", "二", "三", "四", "五", "六"];  
             document.getElementById("gregorian-date").innerHTML =  
@@ -465,7 +566,6 @@
             });  
         }  
   
-        // --- 整理並排序班次列表 ---  
         function prepareEtaItems(etaList, minMinutesFilter) {  
             if (!etaList || etaList.length === 0) return [];  
             var nowMs = new Date().getTime();  
@@ -492,7 +592,6 @@
             return filtered;  
         }  
   
-        // --- 渲染單欄班次 HTML（7分鐘黃色，5分鐘紅色） ---  
         function renderEtaItems(elementId, items, minMinutesFilter, emptyText) {  
             var el = document.getElementById(elementId);  
             if (!el) return;  
@@ -530,7 +629,6 @@
             el.innerHTML = html;  
         }  
   
-        // --- 站名正規化（兼容全形與半形括號） ---  
         function normalizeStopName(str) {  
             return String(str || "")  
                 .replace(/（/g, "(")  
@@ -613,7 +711,6 @@
             });  
         }  
   
-        // --- 2F & 3C：顯示慈雲山開出 3 班車，以及該 3 班車預計到達黃大仙轉車站的時間 ---  
         function fetchPairedRoute(route, startKeyword, wtsKeyword, startElId, wtsElId, defaultTravelMin) {  
             getStopEtaList(route, "outbound", startKeyword, function(errStart, startList) {  
                 if (errStart) {  
@@ -630,12 +727,10 @@
                     return;  
                 }  
   
-                // 參考黃大仙轉車站實時班次動態估算車程（慈雲山至黃大仙轉車站一般約 8–18 分鐘）  
                 getStopEtaList(route, "outbound", wtsKeyword, function(errWts, wtsList) {  
                     var estTravelMin = defaultTravelMin;  
                     if (!errWts && wtsList && wtsList.length > 0) {  
                         var wtsItems = prepareEtaItems(wtsList, 0);  
-                        var nowMs = new Date().getTime();  
                         for (var i = 0; i < wtsItems.length; i++) {  
                             var diffFromStart = Math.round((wtsItems[i].ts - startItems[0].ts) / 60000);  
                             if (diffFromStart >= 8 && diffFromStart <= 20) {  
@@ -662,17 +757,10 @@
         }  
   
         function refreshAllBus() {  
-            // 2F：慈雲山（北）總站開出 3 班 + 預計到達黃大仙轉車站時間  
             fetchPairedRoute("2F", "慈雲山(北)", "黃大仙轉車站", "eta-2f-start", "eta-2f-wts", 12);  
-  
-            // 3C：慈雲山（北）總站開出 3 班 + 預計到達黃大仙轉車站時間  
             fetchPairedRoute("3C", "慈雲山(北)", "黃大仙轉車站", "eta-3c-start", "eta-3c-wts", 12);  
-  
-            // 5C：慈雲山（中）巴士總站即時3班 + 黃大仙轉車站12分鐘後3班  
             findStopIdAndFetchEta("5C", "outbound", "慈雲山(中)", "eta-5c-start", 0);  
             findStopIdAndFetchEta("5C", "outbound", "黃大仙轉車站", "eta-5c-wts", 12);  
-  
-            // 89：黃大仙轉車站到達時間（10分鐘後3班）  
             findStopIdAndFetchEta("89", "inbound", "黃大仙轉車站", "eta-89-wts", 10);  
         }  
   
